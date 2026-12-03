@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>📋 Student Assistant Schedule Tracker</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
+    margin: 0;
+    padding: 20px;
+    color: #333;
+  }
+  h1 {
+    text-align: center;
+    color: #2c3e50;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .form-box, .table-box, .history-box, .profiles-box {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+  }
+  label {
+    display: block;
+    margin-top: 10px;
+    font-weight: bold;
+  }
+  select, input {
+    width: 100%;
+    padding: 8px;
+    margin-top: 5px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    box-sizing: border-box;
+  }
+  button {
+    margin-top: 15px;
+    padding: 10px 20px;
+    background: #2c7be5;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  button:hover {
+    background: #1a5bb8;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+  }
+  th, td {
+    padding: 10px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+    vertical-align: middle;
+  }
+  th {
+    background: #2c3e50;
+    color: white;
+  }
+  .status-active { color: green; font-weight: bold; }
+  .status-paused { color: orange; font-weight: bold; }
+  .status-upcoming { color: #888; font-weight: bold; }
+  .history-item {
+    padding: 8px;
+    border-bottom: 1px solid #eee;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .clear-btn {
+    background: #e74c3c;
+  }
+  .clear-btn:hover {
+    background: #c0392b;
+  }
+
+  /* 🎨 Avatar Styles */
+  .avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: white;
+    font-weight: bold;
+    font-size: 14px;
+    margin-right: 8px;
+    flex-shrink: 0;
+  }
+  .avatar-sm {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+  }
+  .avatar-hassan { background: #3498db; }
+  .avatar-omar { background: #27ae60; }
+  .avatar-abdullah { background: #9b59b6; }
+
+  .name-cell {
+    display: flex;
+    align-items: center;
+  }
+
+  /* 👤 Profile Cards */
+  .profiles-box {
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+  }
+  .profile-card {
+    text-align: center;
+    padding: 10px 20px;
+  }
+  .profile-card .avatar {
+    width: 60px;
+    height: 60px;
+    font-size: 22px;
+    margin: 0 auto 8px auto;
+  }
+  .profile-card h3 {
+    margin: 5px 0 2px 0;
+    font-size: 16px;
+  }
+  .profile-card p {
+    margin: 0;
+    font-size: 13px;
+    color: #666;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>📋 Student Assistant Schedule Tracker</h1>
+
+  <!-- 👤 Profile Cards -->
+  <div class="profiles-box" id="profilesBox"></div>
+
+  <!-- 📝 Update Form -->
+  <div class="form-box">
+    <h2>✏️ Update Task</h2>
+    <label>👤 Assistant Name</label>
+    <select id="assistantName">
+      <option>Hassan</option>
+      <option>Omar</option>
+      <option>Abdullah</option>
+    </select>
+
+    <label>📌 Task / Action</label>
+    <input type="text" id="taskInput" placeholder="e.g. Library Duty">
+
+    <label>⏰ Start Time</label>
+    <input type="time" id="startTime">
+
+    <label>⏰ End Time</label>
+    <input type="time" id="endTime">
+
+    <label>🔄 Status</label>
+    <select id="statusInput">
+      <option value="✅ Active">✅ Active</option>
+      <option value="⏸️ Paused">⏸️ Paused</option>
+      <option value="🕐 Upcoming">🕐 Upcoming</option>
+      <option value="✔️ Done">✔️ Done</option>
+    </select>
+
+    <button onclick="updateTask()">🔄 Update Schedule</button>
+    <button class="clear-btn" onclick="clearAll()">🗑️ Clear All Data</button>
+  </div>
+
+  <!-- 📊 Schedule Table -->
+  <div class="table-box">
+    <h2>📊 Current Schedule</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Task</th>
+          <th>Start</th>
+          <th>End</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="scheduleTable"></tbody>
+    </table>
+  </div>
+
+  <!-- 🕓 History Log -->
+  <div class="history-box">
+    <h2>🕓 Update History</h2>
+    <div id="historyLog"></div>
+  </div>
+</div>
+
+<script>
+  const assistants = ["Hassan", "Omar", "Abdullah"];
+
+  // 🎨 Avatar info: initials + CSS class
+  const avatarInfo = {
+    "Hassan": { initials: "H", cls: "avatar-hassan" },
+    "Omar": { initials: "O", cls: "avatar-omar" },
+    "Abdullah": { initials: "A", cls: "avatar-abdullah" }
+  };
+
+  function getAvatarHTML(name, size = "") {
+    const info = avatarInfo[name];
+    return `<span class="avatar ${info.cls} ${size}">${info.initials}</span>`;
+  }
+
+  // 🧠 Load data from localStorage or initialize
+  let schedule = JSON.parse(localStorage.getItem("schedule")) || {};
+  let history = JSON.parse(localStorage.getItem("history")) || [];
+
+  assistants.forEach(name => {
+    if (!schedule[name]) {
+      schedule[name] = {
+        task: "No task assigned",
+        start: "-",
+        end: "-",
+        status: "🕐 Upcoming"
+      };
+    }
+  });
+
+  function saveData() {
+    localStorage.setItem("schedule", JSON.stringify(schedule));
+    localStorage.setItem("history", JSON.stringify(history));
+  }
+
+  function statusClass(status) {
+    if (status.includes("Active")) return "status-active";
+    if (status.includes("Paused")) return "status-paused";
+    return "status-upcoming";
+  }
+
+  function renderProfiles() {
+    const box = document.getElementById("profilesBox");
+    box.innerHTML = "";
+    assistants.forEach(name => {
+      const info = schedule[name];
+      box.innerHTML += `
+        <div class="profile-card">
+          ${getAvatarHTML(name)}
+          <h3>${name}</h3>
+          <p class="${statusClass(info.status)}">${info.status}</p>
+        </div>`;
+    });
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById("scheduleTable");
+    tbody.innerHTML = "";
+    assistants.forEach(name => {
+      const info = schedule[name];
+      const row = `
+        <tr>
+          <td class="name-cell">${getAvatarHTML(name)} ${name}</td>
+          <td>${info.task}</td>
+          <td>${info.start}</td>
+          <td>${info.end}</td>
+          <td class="${statusClass(info.status)}">${info.status}</td>
+        </tr>`;
+      tbody.innerHTML += row;
+    });
+  }
+
+  function renderHistory() {
+    const log = document.getElementById("historyLog");
+    log.innerHTML = "";
+    if (history.length === 0) {
+      log.innerHTML = "<p>No updates yet.</p>";
+      return;
+    }
+    history.slice().reverse().forEach(entry => {
+      log.innerHTML += `
+        <div class="history-item">
+          ${getAvatarHTML(entry.name, "avatar-sm")}
+          <span>🔄 <b>[${entry.time}]</b> ${entry.name}: "${entry.previous}" ➜ "${entry.newTask}"</span>
+        </div>`;
+    });
+  }
+
+  function updateTask() {
+    const name = document.getElementById("assistantName").value;
+    const task = document.getElementById("taskInput").value || "Unnamed Task";
+    const start = document.getElementById("startTime").value || "-";
+    const end = document.getElementById("endTime").value || "-";
+    const status = document.getElementById("statusInput").value;
+
+    const previousTask = schedule[name].task;
+
+    schedule[name] = { task, start, end, status };
+
+    const timestamp = new Date().toLocaleString();
+    history.push({
+      time: timestamp,
+      name: name,
+      previous: previousTask,
+      newTask: task
+    });
+
+    saveData();
+    renderProfiles();
+    renderTable();
+    renderHistory();
+
+    document.getElementById("taskInput").value = "";
+  }
+
+  function clearAll() {
+    if (confirm("⚠️ Are you sure you want to clear all schedule data?")) {
+      localStorage.removeItem("schedule");
+      localStorage.removeItem("history");
+      location.reload();
+    }
+  }
+
+  // 🚀 Initial render
+  renderProfiles();
+  renderTable();
+  renderHistory();
+</script>
+
+</body>
+</html>
